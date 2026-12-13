@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>灰燼の騎士</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#090a10;color:#ede7da;font:14px "Hiragino Sans","Noto Sans CJK JP",sans-serif}main{max-width:480px;margin:auto;background:#11121b;min-height:100vh;padding-top:env(safe-area-inset-top);padding-bottom:calc(82px + env(safe-area-inset-bottom))}
+header,section,nav,.row,button,.item{display:flex;align-items:center;gap:9px}header,section,.row{justify-content:space-between}header{padding:0 14px;height:55px;background:#101019;border-bottom:1px solid #655038}strong,h2{font-family:"YuMincho","Hiragino Mincho ProN",serif;letter-spacing:2px;color:#f2d49b;font-size:19px}button{justify-content:center;color:inherit;background:#242430;border:1px solid #424252;border-radius:6px;font:inherit;cursor:pointer;min-height:40px;touch-action:manipulation}button:active{filter:brightness(1.45)}svg{width:23px;height:23px;vertical-align:middle;fill:currentColor}b,.gold{color:#ebc17a}small{font-size:12px;color:#aaaabc}.scene{position:relative;text-align:center;background:#211925;overflow:hidden}canvas{display:block;width:100%;image-rendering:pixelated}.top{position:absolute;inset:0 0 auto;padding:12px;background:linear-gradient(#100f1bee,transparent);text-shadow:0 2px 3px black}.top strong{color:white;font-size:18px}.top button{position:absolute;right:12px;top:12px;min-height:33px;font-size:13px;background:#151420aa}.auto{position:absolute;left:13px;top:19px;color:#8fe7c6;font:bold 12px Arial;letter-spacing:1px}#dots{margin-top:3px;letter-spacing:6px;color:#918395;font-size:12px}.unit{position:absolute;bottom:5%;width:40%;font-weight:bold;font-size:13px;text-shadow:1px 1px 2px black}.bar{height:7px;background:#080910;border-radius:2px;margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(#84e1bd,#39a588);transition:width .2s}.unit small{display:block;margin-top:3px;color:#eee}.panel{background:linear-gradient(115deg,#21212d,#191924);padding:14px;margin:12px;border:1px solid #383844;border-radius:9px}section{font-size:13px;margin-top:13px}section span{display:flex;align-items:center;gap:5px;color:#bebecb}section em{font:bold 16px Georgia;color:white}h3{font-size:15px;margin:0;color:#eed6ae;letter-spacing:1px}.item{padding:9px 0;border-bottom:1px solid #343440;font-size:13px}.item:last-child{border:none;padding-bottom:0}.item div{flex:1}.item button,.action{color:#f5d79c;border-color:#836643;background:#382e25;padding:0 13px}.item svg{width:42px;height:42px;border:1px solid;border-radius:6px;padding:7px;background:#11121b}nav{position:fixed;bottom:0;width:100%;max-width:480px;background:#15151ffb;border-top:1px solid #40394a;padding-bottom:env(safe-area-inset-bottom);z-index:2}nav button{flex:1;flex-direction:column;gap:3px;height:66px;font-size:12px;background:none;border:none;color:#9292a7;border-radius:0}nav .on{color:#f4ca85;box-shadow:inset 0 2px;background:linear-gradient(#503c2944,transparent)}#log{line-height:1.9;font-size:13px;color:#cbc9d5}#modal{position:fixed;inset:0;background:#05050acd;z-index:4;overflow:auto}#modal .panel{max-width:420px;margin:15vh auto;line-height:1.9}#modal button{width:100%;margin-top:10px}#toast{position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:#302639;color:#ffe0a6;padding:10px 16px;border-radius:8px;white-space:nowrap;pointer-events:none;z-index:6}#toast:empty{display:none}
+@media(max-width:360px){.panel{margin:8px;padding:10px}section{gap:3px;font-size:12px}section svg{width:17px}.top strong{font-size:15px}}
+</style>
+<main>
+<header><strong id="brand"></strong><span style="flex:1"></span><b id="money"></b><button onclick="settings()" aria-label="設定" id="gear"></button></header>
+<div class="scene"><canvas width="200" height="146"></canvas>
+<div class="top"><span class="auto" id="auto">● AUTO</span><small class="gold" id="stage"></small><br><strong id="place"></strong><div id="dots"></div><button onclick="s.speed=3-s.speed;render()" id="speed"></button></div>
+<div class="unit" style="left:5%">灰の騎士<div class="bar"><i id="hp"></i></div><small id="life"></small></div>
+<div class="unit" style="right:5%"><span id="foe"></span><div class="bar"><i id="eh" style="background:linear-gradient(#ff897b,#cb404e)"></i></div><small id="enemy"></small></div></div>
+<div class="panel" style="margin-top:0"><div class="row"><b id="level"></b><small id="xp"></small></div><div class="bar"><i id="exp" style="background:linear-gradient(90deg,#7861ca,#c5a1ff)"></i></div><section id="stats"></section></div>
+<div id="content"></div><nav></nav></main>
+<div id="modal" hidden></div><div id="toast"></div>
+<script>
+const $=id=>document.getElementById(id),paths=[
+'M3 1l4 1 12 15 2-2 2 2-6 6-2-2 2-2L2 6zm18 0-4 1-5 6 3 3 7-5zM8 13l-3 4-2-2-2 2 6 6 2-2-2-2 4-3z',
+'M12 1l10 4v6q-1 8-10 12Q3 19 2 11V5zm0 4v14q6-4 6-11z',
+'M2 7l5-5h10l5 5-10 16zm5-2L5 7h5zm5 13 3-9H9zm2-11h5l-3-2z',
+'M4 2h16v20H4zm3 4v2h10V6zm0 5v2h10v-2zm0 5v2h6v-2z',
+'M2 2l6 2 10 11 2-2 2 2-7 7-2-2 2-2L4 8zm16 17 2-2 4 5-2 2z',
+'M5 7V5a7 5 0 0114 0v2h2l2 15H1L3 7zm3 0h8V5a4 3 0 00-8 0zm-3 6v2h14v-2z',
+'M12 0l3 4 5-1v5l4 4-4 4v5l-5-1-3 4-3-4-5 1v-5l-4-4 4-4V3l5 1zm0 7a5 5 0 100 10 5 5 0 000-10',
+'M12 1a11 11 0 100 22 11 11 0 000-22zm0 4 5 7-5 7-5-7z',
+'M1 4l6 6 5-9 5 9 6-6-3 15H4z']
+const icon=(n,c='inherit')=>'<svg viewBox="0 0 24 24" style="color:'+c+'"><path fill-rule="evenodd" d="'+paths[n]+'"/></svg>'
+$('brand').innerHTML=icon(8)+' 灰燼の騎士';$('gear').innerHTML=icon(6)
+const key='ashknight1',rar=['一般','希少','英雄','伝説'],color=['#cccbd3','#75baff','#c596ff','#ffc568'],slot=['攻撃','防御','最大HP'],names=['鉄の剣','衛兵の盾','血石','月光剣','蒼銀の盾','星の雫','黒曜の剣','亡霊の盾','夜の瞳','黎明の剣','聖王の盾','不死の心臓']
+let s={lv:1,x:0,f:1,w:1,h:110,e:36,g:0,k:0,speed:1,bag:[],eq:[null,null,null],up:0,logs:['灰の城塞へ踏み入れた。'],time:Date.now()},tab=0,dirty=true,paused=false,offline=false,timer,hit=0,hurt=0,dmg=0,crit=false
+const boss=()=>s.w===5,bonus=n=>s.eq[n]?.v||0,max=()=>90+s.lv*20+bonus(2),atk=()=>9+s.lv*3+bonus(0)+s.up*2,def=()=>2+Math.floor(s.lv/2)+bonus(1),need=()=>30+s.lv*10,enemyHP=()=>Math.round((36+15*(s.f-1)+3*(s.w-1))*(boss()?3:1)),monster=()=>boss()?'骸の王':['角の魔獣','獄炎の獣','影の獣','紅蓮の獣'][s.w-1],nameOf=a=>names[a.r*3+a.t],price=a=>3+a.r*5+a.f
+function tell(t){$('toast').textContent=t;clearTimeout(timer);timer=setTimeout(()=>$('toast').textContent='',2200)}
+function save(){try{s.time=Date.now();localStorage.setItem(key,JSON.stringify(s));return true}catch{tell('保存できません。Safariの設定を確認してください')}}
+function log(t){s.logs.unshift(t);s.logs.length=Math.min(40,s.logs.length);dirty=true}
+function drop(){
+let p=Math.random(),r=p<.025?3:p<.14?2:p<.43?1:0,t=Math.floor(Math.random()*3)
+if(boss())r=Math.max(1,r)
+let a={id:s.k,t,r,f:s.f,v:(s.f+1+r*3+Math.floor(Math.random()*2))*[2,1,10][t]}
+s.bag.unshift(a);log('<span style="color:'+color[r]+'">'+nameOf(a)+'</span> を入手')
+if(s.bag.length>30){let m=0;s.bag.forEach((a,i)=>{if(a.v/[2,1,10][a.t]<=s.bag[m].v/[2,1,10][s.bag[m].t])m=i});s.g+=price(s.bag.splice(m,1)[0])}
+}
+function tick(){
+crit=Math.random()<.15;dmg=atk()*(crit?2:1);s.e-=dmg
+if(!offline)hit=performance.now()
+if(s.e<=0){
+let xp=boss()?40:10,g=boss()?30:5
+s.k++;s.x+=xp;s.g+=g;log(monster()+'を撃破　+'+xp+' EXP　+'+g+' G')
+if(s.k===1||boss()||Math.random()<.55)drop()
+if(s.x>=need()){s.x-=need();s.lv++;s.h=max();log('レベルアップ！ Lv.'+s.lv);if(!offline)tell('Lv.'+s.lv+' に上昇　HP全回復')}
+s.h=Math.min(max(),s.h+Math.ceil(max()*.18))
+if(boss()){s.f++;s.w=1;s.h=max();log('第'+s.f+'層へ進んだ')}else s.w++
+s.e=enemyHP()
+}else{
+s.h-=Math.max(1,6+s.f*2+(boss()?5:0)-def())
+if(!offline)hurt=performance.now()+250
+if(s.h<=0){log('力尽きた。同じ階層の最初から再挑戦');s.h=max();s.w=1;s.e=enemyHP()}
+}}
+function catchUp(){
+let n=Math.min(28800,Math.floor((Date.now()-s.time)/1000)),k=s.k
+offline=true;for(let i=0;i<n*s.speed;i++)tick();offline=false
+if(n>15)tell('放置 '+n+'秒　'+(s.k-k)+'体撃破')
+save()
+}
+function load(){try{let a=JSON.parse(localStorage.getItem(key));if(a){s=a;catchUp()}}catch{tell('読み込みに失敗しました')}dirty=true;render()}
+function equip(id){let i=s.bag.findIndex(a=>a.id===id);if(i<0)return tell('この装備は自動売却されました');let a=s.bag.splice(i,1)[0];if(!a)return;if(s.eq[a.t])s.bag.unshift(s.eq[a.t]);s.eq[a.t]=a;s.h=Math.min(max(),s.h);tell(nameOf(a)+' を装備');change()}
+function change(){dirty=true;render();save()}
+function item(a,i){let d=a.v-bonus(a.t),c=color[a.r];return '<div class="item">'+icon([4,1,2][a.t],c)+'<div><span style="color:'+c+'">'+nameOf(a)+' 〈'+rar[a.r]+'〉</span><br><small>'+slot[a.t]+' +'+a.v+(i>=0?'<span style="color:'+(d>0?'#82e1ab':'#dda8a0')+'"> ('+(d>0?'+':'')+d+')</span>':'')+'</small></div>'+(i>=0?'<button onclick="equip('+a.id+')">装備</button>':'')+'</div>'}
+let order=[];function go(i){order=s.bag.map(a=>a.id);tab=i;dirty=true;render();window.scrollTo(0,0)}
+function render(){
+$('money').innerHTML=icon(7)+' '+s.g.toLocaleString()
+$('stage').textContent='第 '+s.f+' 層  /  '+(boss()?'BOSS':'WAVE '+s.w+' / 5')
+$('place').textContent=['灰の城塞','黄昏の峠','亡国の塔'][(s.f-1)%3]
+$('dots').innerHTML='<b>'+'◆'.repeat(s.w)+'</b>'+'◇'.repeat(5-s.w)
+$('speed').textContent='▶▶ ×'+s.speed
+$('hp').style.width=s.h/max()*100+'%';$('eh').style.width=s.e/enemyHP()*100+'%'
+$('life').textContent=s.h+' / '+max();$('enemy').textContent=s.e+' / '+enemyHP()
+$('foe').textContent=(boss()?'♛ ':'')+monster()
+$('level').textContent='Lv. '+s.lv+'　灰の騎士';$('xp').textContent='EXP　'+s.x+' / '+need()
+$('exp').style.width=s.x/need()*100+'%'
+$('stats').innerHTML=[atk(),def(),'15%'].map((v,i)=>'<span>'+icon([4,1,2][i],['#fa9881','#90baf0','#eace83'][i])+['攻撃','防御','会心'][i]+' <em>'+v+'</em></span>').join('')
+if(!dirty)return;dirty=false
+document.querySelector('nav').innerHTML=['戦闘','装備','持ち物','記録'].map((t,i)=>'<button class="'+(tab===i?'on':'')+'" onclick="go('+i+')">'+icon([0,1,5,3][i])+t+'</button>').join('')
+let view=s.bag.slice(0,tab===0?2:30);if(tab){for(let a of view)if(!order.includes(a.id))order.push(a.id);view.sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id));order=view.map(a=>a.id)}let list=view.map(item).join('')||'<p><small>敵を倒すと、ここに装備が届きます。</small></p>'
+let logs='<div class="panel"><h3>戦闘記録</h3><div id="log">'+s.logs.slice(0,tab===0?3:40).join('<br>')+'</div></div>'
+let cost=30*(s.up+1)
+$('content').innerHTML=tab===3?logs:tab===1?'<div class="panel"><h3>装備中</h3>'+s.eq.map((a,i)=>a?item(a,-1):'<p>'+['剣','盾','宝石'][i]+'　未装備</p>').join('')+'<button class="action" onclick="upgrade()">鍛錬 +'+s.up+'　攻撃を2上げる　'+cost+' G</button></div><div class="panel">'+list+'</div>':'<div class="panel"><div class="row"><h3>'+icon(5)+' '+(tab?'持ち物':'最新の戦利品')+'</h3>'+(tab?'<small>'+s.bag.length+' / 30</small>':'<button onclick="go(2)" style="background:none;border:none;color:#c9b698;min-height:32px;font-size:12px">すべて見る ›</button>')+'</div>'+(tab?'<small>比較値は装備中との差。30個を超えると部位ごとの補正を考慮して弱い品から自動売却します。</small>':'')+list+'</div>'+(tab?'':logs)
+}
+function upgrade(){let c=30*(1+s.up);if(s.g<c)return tell('ゴールドが足りません');s.g-=c;s.up++;change()}
+function settings(){paused=true;$('auto').textContent='Ⅱ STOP';$('modal').hidden=false;$('modal').innerHTML='<div class="panel"><h3>設定　／　一時停止中</h3><p>撃破数 '+s.k+' 体</p>5戦目はボス戦。敗北しても経験値と装備は残ります。装備画面でゴールドを使って鍛錬できます。<p>毎秒自動保存・放置報酬は最大8時間</p><button onclick="if(save())tell(\'保存しました\')">今すぐ保存</button><button onclick="load();resume()">保存データをロード</button><button class="action" onclick="resume()">戦闘に戻る</button></div>'}
+function resume(){paused=false;$('auto').textContent='● AUTO';$('modal').hidden=true;save()}
+const ctx=document.querySelector('canvas').getContext('2d'),bg=document.createElement('canvas');bg.width=200;bg.height=146
+const c=bg.getContext('2d')
+function box(x,y,w,h,col){c.fillStyle=col;c.fillRect(Math.floor(x),Math.floor(y),w,h)}
+let seed=44;function rand(){seed=seed*16807%2147483647;return seed/2147483647}
+let grad=c.createLinearGradient(0,0,0,110)
+;['#251f39','#553652','#b95960','#ff9960','#703b54'].forEach((v,i)=>grad.addColorStop(i/4,v))
+box(0,0,200,146,grad)
+for(let j=0;j<100;j++)box(rand()*200,rand()*68,1,1,'#ffdeac88')
+for(let i=-19;i<=19;i++){let w=Math.round(Math.sqrt(380-i*i));box(116-w,59+i,2*w,1,'#ffda86')}
+for(let j=0;j<65;j++)box(rand()*210-20,35+rand()*40,rand()*34,1+rand()*2,'#94435855')
+function ridge(y,col){let h=0;for(let x=0;x<200;x++){h=h*.91+rand()*5-2.5;box(x,y+h+Math.sin(x/11)*6+Math.sin(x/34)*10,1,56,col)}}
+ridge(77,'#99495a')
+function tower(x,y,w){box(x,y,w,60,'#48283f');box(x-1,y,w+2,2,'#37243d');for(let i=0;i<w*2;i++){let r=Math.floor(i/3);box(x+w/2-r,y-w*2+i,1+r*2,1,'#40263d')}for(let j=0;j<4;j++)box(x+w/2,y+4+j*7,1,3,'#e47c56')}
+tower(77,66,7);tower(85,55,9);tower(98,62,6);tower(108,68,5);box(75,72,38,25,'#45273f')
+ridge(86,'#58304a');ridge(94,'#38263f')
+for(let i=0;i<55;i++){let x=rand()*200,h=(Math.abs(x-100)/3+7)*rand()+8
+for(let y=0;y<h;y++){let w=Math.floor((y%7*.6+y*.13)*.7);box(x-w,105-h+y,2*w+1,1,'#231c32')}}
+for(let x of [1,17,177,191]){let h=x===1||x===191?74:46;box(x,104-h,9,h,'#191728');for(let i=0;i<h;i+=6)box(x+1,104-h+i,7,5,'#302337');box(x-2,103-h,13,4,'#231a2d')}
+box(0,104,200,42,'#10101b')
+for(let y=104;y<123;y+=4)for(let x=-12;x<200;){let w=5+rand()*18;box(x,y,w-1,3,y===104?'#ac6360':y<113?'#493047':'#241e31');x+=w}
+const knight=[
+'......rrr............',
+'....rrrrrrr..........',
+'...rr...rrr..........',
+'...r...swwwss........',
+'......swwwwsss.......',
+'......wwsswwwws.....w',
+'......sstttttt.....ws',
+'......ssbbwws.....ws.',
+'.....bbssbsbs....ws..',
+'....rrrrrrrr....ws...',
+'...rbwwssbbbr..ws....',
+'..rrwwwwsbsssbws.....',
+'..rbswwsbsswggg......',
+'.rrbbsbbsbbgsg.......',
+'.rdbsssgggbs.........',
+'rrdbbbssbsbb.........',
+'rddrbssbbsss.........',
+'rd..bss..bbs.........',
+'d...bsb...bsb........',
+'...bsssb..bsssb......']
+const beast=[
+'..p.............p....',
+'..pp...........pp....',
+'..prp.........prp....',
+'...prp..p..p.prp.....',
+'...prrppppppprrp.....',
+'....ppprrrrrppp......',
+'...pprpprrrpprpp.....',
+'..prpooppppooprpp....',
+'..prpppopppoppprp....',
+'.prpppwppppwpppprp...',
+'.pppprwwwwwprrpppp...',
+'prrpprrppprrrpprrrp..',
+'prpppprrorrrpppprrp..',
+'prppp.poorp.ppppprp..',
+'pppp.pprrppp..ppppp..',
+'w.w.pprppprpp..w.w...',
+'....prpp.pprp........',
+'...pprp...prpp.......',
+'..pwwwp...pwwwp......']
+function sprite(rows,x,y,z,pal){rows.forEach((row,j)=>[...row].forEach((k,i)=>{if(pal[k]){ctx.fillStyle=pal[k];ctx.fillRect(x+i*z,y+j*z,z,z)}}))}
+function draw(t){
+ctx.drawImage(bg,0,0)
+for(let i=0;i<27;i++){ctx.fillStyle=i%2?'#ffc475':'#f97549';ctx.fillRect(Math.floor((i*79+t/120)%200),106-Math.floor((t/80+i*11)%48),1,1)}
+let a=t-hit,b=t-hurt,z=boss()?3:2
+let lunge=n=>n>=0&&n<240?Math.round(12*Math.sin(n*Math.PI/240)):0
+sprite(knight,30+lunge(a),67+Math.round(Math.sin(t/290)),2,{r:'#469aff',d:'#294aa7',s:'#8796b8',w:'#f3f5ff',b:'#30354e',t:'#111427',g:'#ffbd58'})
+sprite(beast,150-10*z-lunge(b),107-z*19+Math.round(Math.sin(t/230)),z,{p:'#1d1428',r:a<120?'#fff1bf':boss()?'#9953cb':['#b3344e','#e85b34','#734b9c','#b72d48'][s.w-1],o:'#ff9134',w:'#ffeac3'})
+if(a<690&&dmg){ctx.font='bold 10px Georgia';ctx.textAlign='center';ctx.fillStyle=crit?'#ffdb66':'#fff';ctx.shadowColor='black';ctx.shadowBlur=3;ctx.fillText((crit?'✦ ':'')+'−'+dmg,150,65-(boss()?18:0)-a/55);ctx.shadowBlur=0}
+requestAnimationFrame(draw)}
+load();draw(performance.now())
+setInterval(()=>{if(!paused&&!document.hidden){for(let i=0;i<s.speed;i++)tick();render();save()}},1000)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else if(!paused){catchUp();render()}})
+</script></html>
